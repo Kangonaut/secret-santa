@@ -4,7 +4,7 @@ import validation
 
 
 def main():
-    constraints = input_output.read_constraints("example-constraints.json")
+    constraints = input_output.read_constraints("./input/example-constraints.json")
     valid_constraints = validation.validate_constraints(constraints)
 
     dispatcher = core.SecretSantaDispatcher(
