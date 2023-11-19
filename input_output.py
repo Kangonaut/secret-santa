@@ -15,12 +15,12 @@ def export_sample(sample: dict[str, str], dir_path: str) -> None:
     os.mkdir(sub_dir_path)
 
     # create documents
-    for santa, antas in sample.items():
+    for santa, atnas in sample.items():
         file_path = os.path.join(sub_dir_path, f"{santa}.secret")
         with open(file_path, "w+") as file:
             content: list[str] = [
                 f"Moin {santa},\n\n",
-                f"dies ist dein Wichtel: {antas}\n\n",
+                f"dies ist dein Wichtel: {atnas}\n\n",
                 f"Mfg Santa",
             ]
             file.writelines(content)

@@ -13,9 +13,11 @@ class CombinationNode:
         return combinations
 
     def __add_combinations(self, combinations: dict[str, str]):
-        combinations[self.santa] = self.atnas
-        if self.parent:
-            self.parent.__add_combinations(combinations)
+        # filter out root node
+        if self.santa is not None:
+            combinations[self.santa] = self.atnas
+            if self.parent:
+                self.parent.__add_combinations(combinations)
 
 
 class CombinationTree:
@@ -70,6 +72,8 @@ class SecretSantaDispatcher:
                             curr_santa_idx: int,
                             parent_node: CombinationNode,
                             ) -> bool:
+        # TODO: improve using dynamic programming
+
         if not remaining_anti:
             self.__combination_tree.leaf_nodes.append(parent_node)
             return True
