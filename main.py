@@ -4,18 +4,18 @@ import validation
 
 
 def main():
+    # input
     constraints = input_output.read_constraints("./input/constraints-2023.json")
     valid_constraints = validation.validate_constraints(constraints)
 
+    # calc
     dispatcher = core.SecretSantaDispatcher(
         constraints=valid_constraints,
     )
     dispatcher.run()
-    dispatcher.print_combinations()
-
     sample = dispatcher.get_random_sample()
-    print(sample)
 
+    # output
     input_output.export_sample(sample, "./export")
 
 
