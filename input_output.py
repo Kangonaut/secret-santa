@@ -1,14 +1,15 @@
 import json
-from datetime import datetime
 import os
+from datetime import datetime
+from pathlib import Path
 
 
-def read_constraints(path: str) -> dict[str, list[str]]:
+def read_constraints(path: Path) -> dict[str, list[str]]:
     with open(path, "r") as file:
         return json.load(file)
 
 
-def export_sample(sample: dict[str, str], dir_path: str) -> None:
+def export_sample(sample: dict[str, str], dir_path: Path) -> None:
     # create sub-folder
     now = datetime.now()
     sub_dir_path: str = os.path.join(dir_path, now.isoformat())

@@ -15,7 +15,7 @@ class CombinationNode:
     def __add_combinations(self, combinations: dict[str, str]):
         # filter out root node
         if self.santa is not None:
-            combinations[self.santa] = self.atnas
+            combinations[self.santa] = self.atnas  # type: ignore
             if self.parent:
                 self.parent.__add_combinations(combinations)
 
@@ -66,12 +66,13 @@ class SecretSantaDispatcher:
         combinations = self.get_combinations()
         print(combinations)
 
-    def __find_combinations(self,
-                            remaining_anti: set[str],
-                            santa_combinations: dict[str, str],
-                            curr_santa_idx: int,
-                            parent_node: CombinationNode,
-                            ) -> bool:
+    def __find_combinations(
+        self,
+        remaining_anti: set[str],
+        santa_combinations: dict[str, str],
+        curr_santa_idx: int,
+        parent_node: CombinationNode,
+    ) -> bool:
         # TODO: improve using dynamic programming
 
         if not remaining_anti:
@@ -96,10 +97,10 @@ class SecretSantaDispatcher:
             new_santa_combinations[santa] = chosen_atnas
 
             if self.__find_combinations(
-                    remaining_anti=remaining_anti.difference({chosen_atnas}),
-                    santa_combinations=new_santa_combinations,
-                    curr_santa_idx=curr_santa_idx + 1,
-                    parent_node=combination_node,
+                remaining_anti=remaining_anti.difference({chosen_atnas}),
+                santa_combinations=new_santa_combinations,
+                curr_santa_idx=curr_santa_idx + 1,
+                parent_node=combination_node,
             ):
                 contains_solution = True
                 combination_node.parent = parent_node
