@@ -4,7 +4,7 @@ import core
 import input_output
 import validation
 
-CONFIG_PATH = Path.cwd() / "input" / "constraints-2024.json"
+CONFIG_PATH = Path.cwd() / "input" / "constraints-2025.json"
 EXPORT_DIR = Path.cwd() / "export"
 
 

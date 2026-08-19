@@ -17,7 +17,7 @@ def export_sample(sample: dict[str, str], dir_path: Path) -> None:
 
     # create documents
     for santa, atnas in sample.items():
-        file_path = os.path.join(sub_dir_path, f"{santa}.secret")
+        file_path = os.path.join(sub_dir_path, f"{santa}.txt")
         with open(file_path, "w+") as file:
             content: list[str] = [
                 f"Moin {santa},\n\n",
