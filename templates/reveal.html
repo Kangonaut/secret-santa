@@ -1,33 +1,101 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dein Wichtel {{ year }}</title>
+  <title>Secret Santa {{ year }}</title>
+
+  <!-- Safe metadata for WhatsApp / Signal link previews -->
+  <meta property="og:title" content="🎅 Secret Santa {{ year }}">
+  <meta property="og:description" content="Tap to reveal your Secret Santa match!">
+  <meta property="og:type" content="website">
+
   <style>
-    body { font-family: system-ui, sans-serif; background: #14532d; color: #1f2937; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 1rem; }
-    .card { background: #fff; padding: 2.25rem 1.75rem; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: 380px; width: 100%; text-align: center; }
-    h1 { margin-top: 0; font-size: 1.5rem; }
-    p { color: #4b5563; line-height: 1.5; }
-    button { background: #b91c1c; color: #fff; border: none; padding: .9rem 1.5rem; border-radius: 10px; font-size: 1.05rem; font-weight: 700; cursor: pointer; margin-top: 1rem; }
-    .result { display: none; margin-top: 1.25rem; padding: 1.25rem; background: #fef2f2; border: 2px dashed #b91c1c; border-radius: 12px; }
-    .target { font-size: 1.8rem; font-weight: 800; color: #b91c1c; margin: .5rem 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f5f7;
+      color: #1f2937;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .card {
+      background: #fff;
+      max-width: 420px;
+      width: 100%;
+      padding: 2rem 1.5rem;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 { margin: 0 0 0.5rem 0; font-size: 1.5rem; }
+    p { color: #4b5563; line-height: 1.5; margin: 0 0 1.5rem 0; }
+    button {
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    .result-box {
+      display: none;
+      margin-top: 1.25rem;
+      padding: 1.25rem;
+      background: #fef2f2;
+      border: 2px dashed #ef4444;
+      border-radius: 12px;
+    }
+    .target-name {
+      display: block;
+      font-size: 1.75rem;
+      font-weight: 800;
+      color: #b91c1c;
+      margin-top: 0.35rem;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Moin {{ santa }}! 🎅</h1>
-    <p>Dein Wichtel für <strong>{{ year }}</strong> wurde ausgelost.</p>
+    <h1>Hi {{ santa }}! 🎅</h1>
+    <p>Make sure nobody is looking over your shoulder, then tap below to reveal your Secret Santa match for <strong>{{ year }}</strong>.</p>
 
-    <button id="reveal-btn" onclick="document.getElementById('result').style.display='block'; this.style.display='none';">
-      Wichtel anzeigen
-    </button>
+    <button id="reveal-btn" type="button" onclick="revealMatch()">Reveal My Match</button>
 
-    <div id="result" class="result">
-      <div>Dies ist dein Wichtel:</div>
-      <div class="target">{{ target }}</div>
-      <div style="font-size:.9rem; color:#6b7280; margin-top:.5rem;">Mfg Santa</div>
+    <div id="result-box" class="result-box">
+      <span style="font-size: 0.9rem; color: #6b7280;">You are gifting:</span>
+      <span id="target-name" class="target-name"></span>
     </div>
   </div>
+
+  <script>
+    async function revealMatch() {
+      const btn = document.getElementById("reveal-btn");
+      btn.disabled = true;
+      btn.textContent = "Opening...";
+
+      try {
+        const resp = await fetch("{{ url_for('open_reveal', token=token) }}", {
+          method: "POST"
+        });
+        if (!resp.ok) throw new Error("Failed to load match");
+        const data = await resp.json();
+
+        document.getElementById("target-name").textContent = data.target;
+        document.getElementById("result-box").style.display = "block";
+        btn.style.display = "none";
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "Try Again";
+      }
+    }
+  </script>
 </body>
 </html>

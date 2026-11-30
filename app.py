@@ -431,8 +431,22 @@ def run_draw():
     return redirect(url_for("admin", year=selected_year))
 
 
-@app.route("/wichtel/<token>")
+@app.route("/wichtel/<token>", methods=["GET"])
 def reveal(token: str):
+    with Session(engine) as db:
+        assignment = db.scalar(select(Assignment).where(Assignment.token == token))
+        if assignment is None:
+            abort(404)
+
+        santa = assignment.santa_name
+        year = assignment.year
+
+    # Do NOT touch opened_at/open_count or pass target_name here—safe for link previews
+    return render_template("reveal.html", santa=santa, year=year, token=token)
+
+
+@app.route("/wichtel/<token>/open", methods=["POST"])
+def open_reveal(token: str):
     with Session(engine) as db:
         assignment = db.scalar(select(Assignment).where(Assignment.token == token))
         if assignment is None:
@@ -441,9 +455,7 @@ def reveal(token: str):
         if assignment.opened_at is None:
             assignment.opened_at = datetime.now(timezone.utc)
         assignment.open_count += 1
-        santa = assignment.santa_name
         target = assignment.target_name
-        year = assignment.year
         db.commit()
 
-    return render_template("reveal.html", santa=santa, target=target, year=year)
+    return jsonify({"target": target})
