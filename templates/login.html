@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wichtel Admin Login</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f5f7; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,.08); width: 100%; max-width: 340px; }
+    h1 { margin-top: 0; font-size: 1.3rem; }
+    input, button { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 8px; font-size: 1rem; }
+    input { border: 1px solid #ccc; margin-bottom: 1rem; }
+    button { background: #b91c1c; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    .error { color: #b91c1c; margin-bottom: 1rem; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <form class="card" method="post">
+    <h1>Wichtel Admin</h1>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="{{ cat }}">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    <input type="password" name="password" placeholder="Admin password" required autofocus>
+    <button type="submit">Sign In</button>
+  </form>
+</body>
+</html>
