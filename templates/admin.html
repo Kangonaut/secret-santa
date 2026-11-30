@@ -3,42 +3,113 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Secret Santa Admin</title>
+  <title>Wichtel Admin · {{ selected_year }}</title>
+  <script src="https://cdn.jsdelivr.net/npm/vis-network@10.1.5/standalone/umd/vis-network.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2937; margin: 0; padding: 1.5rem; }
-    .container { max-width: 820px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    :root { --red: #b91c1c; --bg: #f4f5f7; --border: #e5e7eb; --text: #1f2937; --muted: #6b7280; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 1.5rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+    .year-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
     .card { background: #fff; padding: 1.5rem; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); margin-bottom: 1.5rem; }
-    h1, h2 { margin-top: 0; }
+    h1, h2 { margin: 0 0 .75rem 0; }
+    h1 { font-size: 1.45rem; }
+    h2 { font-size: 1.15rem; }
     .flash { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-weight: 500; }
     .flash.success { background: #dcfce7; color: #166534; }
     .flash.error { background: #fee2e2; color: #991b1b; }
+    .flash.info { background: #fef3c7; color: #92400e; }
+
+    input[type="text"], input[type="number"], select, textarea { padding: .55rem .75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .92rem; background: #fff; font-family: inherit; }
+    button, .btn { padding: .55rem .95rem; border-radius: 8px; border: none; font-size: .88rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: .35rem; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--red); color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: var(--text); }
+    .btn-dark { background: #1f2937; color: #fff; }
+    .btn-sm { padding: .3rem .65rem; font-size: .8rem; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: .4rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; padding-bottom: .5rem; }
+    .tab-btn { background: transparent; color: var(--muted); padding: .45rem .85rem; border-radius: 8px; }
+    .tab-btn.active { background: #fee2e2; color: var(--red); }
+
+    /* Visual Matrix */
     .add-row { display: flex; gap: .5rem; margin-bottom: 1rem; }
-    input[type="text"], input[type="number"] { padding: .6rem .75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: .95rem; }
     .add-row input { flex: 1; }
-    button, .btn { padding: .6rem 1rem; border-radius: 8px; border: none; font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-block; }
-    .btn-primary { background: #b91c1c; color: #fff; }
-    .btn-secondary { background: #e5e7eb; color: #1f2937; }
-    .btn-whatsapp { background: #16a34a; color: #fff; }
-    .person-block { border: 1px solid #e5e7eb; border-radius: 10px; padding: .9rem; margin-bottom: .75rem; }
+    .person-block { border: 1px solid var(--border); border-radius: 10px; padding: .85rem; margin-bottom: .65rem; }
     .person-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: .5rem; }
     .pills { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
-    .pills span { font-size: .8rem; color: #6b7280; margin-right: .25rem; }
-    .pill { padding: .25rem .65rem; border-radius: 999px; font-size: .82rem; border: 1px solid #d1d5db; background: #f9fafb; cursor: pointer; user-select: none; }
+    .pills span.label { font-size: .8rem; color: var(--muted); margin-right: .2rem; }
+    .pill { padding: .22rem .65rem; border-radius: 999px; font-size: .82rem; border: 1px solid #d1d5db; background: #f9fafb; cursor: pointer; user-select: none; }
     .pill.blocked { background: #fee2e2; border-color: #ef4444; color: #991b1b; text-decoration: line-through; }
+
+    /* JSON Editor */
+    .editor-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+    .json-wrap { display: flex; border: 1px solid #374151; border-radius: 10px; overflow: hidden; background: #111827; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88rem; line-height: 1.5; }
+    .line-numbers { padding: .75rem .6rem; background: #1f2937; color: #6b7280; text-align: right; user-select: none; min-width: 2.2rem; white-space: pre; overflow: hidden; }
+    #json-editor { flex: 1; border: none; outline: none; resize: vertical; min-height: 240px; padding: .75rem; background: #111827; color: #f9fafb; font-family: inherit; font-size: inherit; line-height: inherit; tab-size: 2; }
+    .json-status { margin-top: .45rem; font-size: .84rem; font-weight: 500; }
+    .json-status.ok { color: #166534; }
+    .json-status.err { color: #b91c1c; }
+
+    /* Outcome Stats Banner */
+    .stats-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; padding: .85rem 1rem; border-radius: 10px; border: 1px solid var(--border); background: #f9fafb; margin-bottom: 1rem; }
+    .stats-bar.ok { background: #f0fdf4; border-color: #bbf7d0; }
+    .stats-bar.warn { background: #fffbeb; border-color: #fde68a; }
+    .stats-bar.danger { background: #fef2f2; border-color: #fecaca; }
+    .outcome-metric { display: flex; align-items: baseline; gap: .5rem; }
+    .outcome-number { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .outcome-label { font-size: .85rem; color: var(--muted); font-weight: 600; }
+    .secrecy-note { font-size: .88rem; font-weight: 500; }
+    .stats-bar.ok .secrecy-note { color: #166534; }
+    .stats-bar.warn .secrecy-note { color: #92400e; }
+    .stats-bar.danger .secrecy-note { color: #991b1b; }
+
+    /* Graph */
+    .graph-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+    .legend { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .82rem; color: var(--muted); margin-bottom: .6rem; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; }
+    #graph-container { width: 100%; height: 390px; border: 1px solid var(--border); border-radius: 10px; background: #fafafa; }
+
+    /* Message Template Box */
+    .template-box { background: #f9fafb; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; margin-bottom: 1.25rem; }
+    .template-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem; }
+    .var-chips { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+    .var-chip { background: #fff; border: 1px solid #d1d5db; border-radius: 6px; padding: .18rem .5rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; cursor: pointer; color: #1f2937; }
+    .var-chip:hover { background: #fee2e2; border-color: #ef4444; color: var(--red); }
+    #message-template { width: 100%; box-sizing: border-box; resize: vertical; min-height: 76px; line-height: 1.45; }
+    .preview-box { margin-top: .6rem; padding: .6rem .75rem; background: #fff; border: 1px dashed #d1d5db; border-radius: 8px; font-size: .85rem; color: #374151; white-space: pre-wrap; word-break: break-word; }
+    .template-warn { color: #b91c1c; font-size: .82rem; font-weight: 500; margin-top: .4rem; }
+
+    /* Links Table */
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: .75rem .5rem; border-bottom: 1px solid #e5e7eb; }
+    th, td { text-align: left; padding: .7rem .5rem; border-bottom: 1px solid var(--border); }
     .badge { padding: .25rem .6rem; border-radius: 999px; font-size: .8rem; font-weight: 600; }
     .badge-opened { background: #dcfce7; color: #166534; }
     .badge-unopened { background: #f3f4f6; color: #4b5563; }
-    .actions { display: flex; gap: .4rem; }
-    .draw-controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+    .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+    .past-target { font-weight: 700; color: var(--red); }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
-    <h1>Wichtel Admin ({{ selected_year }})</h1>
+    <div class="year-bar">
+      <h1 style="margin:0;">Wichtel Admin</h1>
+      <select id="year-select" onchange="window.location.href='/admin?year=' + this.value">
+        {% for y in available_years %}
+          <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>
+            {{ y }}{% if y == current_year %} (Current){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+      <form method="get" action="{{ url_for('admin') }}" style="display:inline-flex; gap:.35rem;">
+        <input type="number" name="year" placeholder="Other year" min="2000" max="2100" style="width:110px;">
+        <button type="submit" class="btn-secondary btn-sm">Go</button>
+      </form>
+    </div>
+
     <form method="post" action="{{ url_for('logout') }}">
       <button class="btn-secondary" type="submit">Log out</button>
     </form>
@@ -48,48 +119,129 @@
     {% for cat, msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
   {% endwith %}
 
-  <!-- 1. Participants & Exclusions -->
+  {% if inherited_from %}
+    <div class="flash info">
+      No saved configuration for {{ selected_year }} yet — pre-filled from <strong>{{ inherited_from }}</strong>. Click <strong>Save {{ selected_year }} Configuration</strong> to store it.
+    </div>
+  {% endif %}
+
+  <!-- 1. Configuration (Visual + JSON Sync) -->
   <div class="card">
-    <h2>1. Family &amp; Exclusions</h2>
-    <p style="color:#6b7280; font-size:.9rem;">Click a name pill to forbid drawing that person (e.g., partners).</p>
-    <div class="add-row">
-      <input type="text" id="new-name" placeholder="Add family member (e.g. Lukas)" onkeydown="if(event.key==='Enter'){event.preventDefault();addPerson();}">
-      <button type="button" class="btn-secondary" onclick="addPerson()">+ Add</button>
+    <h2>1. Configuration for {{ selected_year }}</h2>
+
+    <div class="tabs">
+      <button type="button" id="tab-visual" class="tab-btn active" onclick="switchTab('visual')">Visual Matrix</button>
+      <button type="button" id="tab-json" class="tab-btn" onclick="switchTab('json')">JSON Editor</button>
     </div>
 
-    <div id="participants-list"></div>
+    <!-- Mode A: Visual Matrix -->
+    <div id="pane-visual">
+      <p style="color:var(--muted); font-size:.88rem; margin-top:0;">Add family members and click a pill to block drawing that person.</p>
+      <div class="add-row">
+        <input type="text" id="new-name" placeholder="Add family member (e.g. Lukas)" onkeydown="if(event.key==='Enter'){event.preventDefault();addPerson();}">
+        <button type="button" class="btn-secondary" onclick="addPerson()">+ Add</button>
+      </div>
+      <div id="participants-list"></div>
+    </div>
 
-    <form method="post" action="{{ url_for('save_participants') }}" onsubmit="prepareSave()">
+    <!-- Mode B: JSON Editor -->
+    <div id="pane-json" class="hidden">
+      <div class="editor-toolbar">
+        <span style="font-size:.86rem; color:var(--muted);">Format: <code>{"Santa": ["Excluded1", "Excluded2"]}</code></span>
+        <div style="display:flex; gap:.4rem;">
+          <button type="button" class="btn-secondary btn-sm" onclick="formatJson()">Prettify JSON</button>
+          <button type="button" class="btn-secondary btn-sm" onclick="copyJson(this)">Copy JSON</button>
+        </div>
+      </div>
+      <div class="json-wrap">
+        <div class="line-numbers" id="line-numbers">1</div>
+        <textarea id="json-editor" spellcheck="false" oninput="onJsonInput()" onscroll="syncScroll()"></textarea>
+      </div>
+      <div id="json-status" class="json-status ok">Valid JSON configuration</div>
+    </div>
+
+    <form method="post" action="{{ url_for('save_config') }}" style="margin-top:1rem;" onsubmit="return prepareSave()">
       <input type="hidden" name="year" value="{{ selected_year }}">
-      <input type="hidden" name="participants_json" id="participants-json">
-      <button type="submit" class="btn-secondary">Save Configuration</button>
+      <input type="hidden" name="config_json" id="config-json-hidden">
+      <button type="submit" id="save-btn" class="btn-secondary">Save {{ selected_year }} Configuration</button>
     </form>
   </div>
 
-  <!-- 2. Run Draw -->
+  <!-- 2. Outcome Count & Directed Graph -->
   <div class="card">
-    <h2>2. Run Draw</h2>
-    <form method="post" action="{{ url_for('run_draw') }}" class="draw-controls"
+    <div class="graph-header">
+      <h2 style="margin:0;">2. Outcomes &amp; Constraint Graph</h2>
+      <div style="display:flex; gap:.4rem;">
+        <button type="button" id="btn-mode-blocked" class="btn-primary btn-sm" onclick="setGraphMode('blocked')">Exclusions (Blocked)</button>
+        <button type="button" id="btn-mode-allowed" class="btn-secondary btn-sm" onclick="setGraphMode('allowed')">Valid Draws (Allowed)</button>
+      </div>
+    </div>
+
+    <div id="stats-bar" class="stats-bar">
+      <div class="outcome-metric">
+        <span class="outcome-number" id="outcome-count">—</span>
+        <span class="outcome-label" id="outcome-label">valid combinations</span>
+      </div>
+      <div class="secrecy-note" id="secrecy-note">Calculating...</div>
+    </div>
+
+    <div class="legend" id="graph-legend"></div>
+    <div id="graph-container"></div>
+  </div>
+
+  <!-- 3. Run Draw -->
+  <div class="card">
+    <h2>3. Run Draw for {{ selected_year }}</h2>
+    <form method="post" action="{{ url_for('run_draw') }}" style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center;"
           onsubmit="return confirmDraw({{ 'true' if links else 'false' }})">
-      <label>Year:
-        <input type="number" name="year" value="{{ selected_year }}" style="width:90px;">
-      </label>
-      <label style="font-size:.9rem;">
-        <input type="checkbox" name="exclude_last_year" value="1" checked>
+      <input type="hidden" name="year" value="{{ selected_year }}">
+      <label style="font-size:.9rem; display:inline-flex; align-items:center; gap:.4rem;">
+        <input type="checkbox" id="exclude-last-year" name="exclude_last_year" value="1" checked onchange="onRulesChanged()">
         Exclude {{ selected_year - 1 }}'s match
+        {% if not page_data.prevYearPairs %}<span style="color:var(--muted);">(no {{ selected_year - 1 }} draw found)</span>{% endif %}
       </label>
-      <button type="submit" class="btn-primary">Generate Magic Links</button>
+      <button type="submit" id="draw-btn" class="btn-primary">Generate {{ selected_year }} Magic Links</button>
     </form>
   </div>
 
-  <!-- 3. Blind Magic Links -->
+  <!-- 4. Magic Links & Historical Draws -->
   <div class="card">
-    <h2>3. Magic Links for {{ selected_year }} (Blind View)</h2>
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:.75rem;">
+      <h2 style="margin:0;">
+        4. Draws &amp; Links for {{ selected_year }}
+        {% if not is_past_year %}<span style="font-size:.82rem; font-weight:500; color:var(--muted);">(Blind View)</span>{% endif %}
+      </h2>
+
+      {% if is_past_year and links %}
+        <button type="button" id="toggle-past-btn" class="btn-secondary btn-sm" onclick="togglePastTargets()">
+          Reveal {{ selected_year }} Pairings
+        </button>
+      {% endif %}
+    </div>
+
+    <!-- Custom Copy-Message Template -->
+    <form method="post" action="{{ url_for('save_message_template') }}" class="template-box">
+      <input type="hidden" name="year" value="{{ selected_year }}">
+      <div class="template-top">
+        <div class="var-chips">
+          <strong style="font-size:.86rem;">Message Template:</strong>
+          <button type="button" class="var-chip" onclick="insertPlaceholder('{{name}}')">&#123;&#123;name&#125;&#125;</button>
+          <button type="button" class="var-chip" onclick="insertPlaceholder('{{year}}')">&#123;&#123;year&#125;&#125;</button>
+          <button type="button" class="var-chip" onclick="insertPlaceholder('{{link}}')">&#123;&#123;link&#125;&#125;</button>
+        </div>
+        <button type="submit" class="btn-secondary btn-sm">Save Template</button>
+      </div>
+      <textarea id="message-template" name="message_template" oninput="updateMessagePreview()"></textarea>
+      <div id="template-warn" class="template-warn hidden">Warning: &#123;&#123;link&#125;&#125; is missing from your message template.</div>
+      <div class="preview-box" id="message-preview"></div>
+    </form>
+
     {% if links %}
       <table>
         <thead>
           <tr>
             <th>Santa</th>
+            {% if is_past_year %}<th class="past-col hidden">Drew (Wichtel)</th>{% endif %}
             <th>Status</th>
             <th>Share</th>
           </tr>
@@ -98,6 +250,9 @@
           {% for item in links %}
           <tr>
             <td><strong>{{ item.santa }}</strong></td>
+            {% if is_past_year %}
+              <td class="past-col hidden"><span class="past-target">→ {{ item.target }}</span></td>
+            {% endif %}
             <td>
               {% if item.opened_at %}
                 <span class="badge badge-opened">Opened ({{ item.open_count }}x · {{ item.opened_at }})</span>
@@ -106,57 +261,147 @@
               {% endif %}
             </td>
             <td class="actions">
-              <button type="button" class="btn-secondary" onclick="copyLink(this, '{{ item.url }}')">Copy Link</button>
-              <a class="btn btn-whatsapp" target="_blank" rel="noopener"
-                 href="https://wa.me/?text={{ ('Moin ' ~ item.santa ~ ', hier ist dein Wichtel-Link für ' ~ selected_year ~ ': ' ~ item.url) | urlencode }}">
-                WhatsApp
-              </a>
+              <button type="button"
+                      class="btn-dark btn-sm"
+                      data-santa="{{ item.santa }}"
+                      data-url="{{ item.url }}"
+                      onclick="copyMessage(this)">
+                Copy Message
+              </button>
+              <button type="button"
+                      class="btn-secondary btn-sm"
+                      data-url="{{ item.url }}"
+                      onclick="copyLink(this)">
+                Copy Link
+              </button>
             </td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     {% else %}
-      <p style="color:#6b7280;">No draw generated for {{ selected_year }} yet.</p>
+      <p style="color:var(--muted); margin:0;">No draw generated for {{ selected_year }} yet.</p>
     {% endif %}
   </div>
 </div>
 
-<script id="initial-data" type="application/json">{{ participants_data | tojson }}</script>
+<script id="page-data" type="application/json">{{ page_data | tojson }}</script>
 <script>
-  let state = JSON.parse(document.getElementById("initial-data").textContent);
+  const pageData = JSON.parse(document.getElementById("page-data").textContent);
+  let configMap = pageData.config || {};
+  const prevYearPairs = pageData.prevYearPairs || {};
+  const selectedYear = pageData.selectedYear;
+  let jsonValid = true;
+  let graphMode = "blocked";
+  let network = null;
+  let analyzeTimer = null;
+  let analyzeSeq = 0;
 
-  function render() {
+  // Initialize message template editor
+  const msgTextarea = document.getElementById("message-template");
+  msgTextarea.value = pageData.messageTemplate || "Moin {{name}}, hier ist dein Wichtel-Link für {{year}}: {{link}}";
+
+  function renderMessage(template, santa, year, link) {
+    return template
+      .replace(/\{\{\s*(?:name|santa)\s*\}\}/gi, () => santa)
+      .replace(/\{\{\s*year\s*\}\}/gi, () => String(year))
+      .replace(/\{\{\s*(?:link|url)\s*\}\}/gi, () => link);
+  }
+
+  function updateMessagePreview() {
+    const tpl = msgTextarea.value;
+    const hasLink = /\{\{\s*(?:link|url)\s*\}\}/i.test(tpl);
+    document.getElementById("template-warn").classList.toggle("hidden", hasLink);
+    document.getElementById("message-preview").textContent =
+      "Preview: " + renderMessage(tpl, pageData.sampleSanta, selectedYear, pageData.sampleUrl);
+  }
+
+  function insertPlaceholder(token) {
+    const start = msgTextarea.selectionStart ?? msgTextarea.value.length;
+    const end = msgTextarea.selectionEnd ?? msgTextarea.value.length;
+    const before = msgTextarea.value.slice(0, start);
+    const after = msgTextarea.value.slice(end);
+    msgTextarea.value = before + token + after;
+    msgTextarea.focus();
+    const cursor = start + token.length;
+    msgTextarea.setSelectionRange(cursor, cursor);
+    updateMessagePreview();
+  }
+
+  function copyMessage(btn) {
+    const text = renderMessage(msgTextarea.value, btn.dataset.santa, selectedYear, btn.dataset.url);
+    navigator.clipboard.writeText(text);
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  }
+
+  function copyLink(btn) {
+    navigator.clipboard.writeText(btn.dataset.url);
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  }
+
+  function sortedConfig(map) {
+    const out = {};
+    Object.keys(map).sort((a, b) => a.localeCompare(b)).forEach(k => {
+      out[k] = [...new Set(map[k])].filter(x => x !== k && map[x]).sort((a, b) => a.localeCompare(b));
+    });
+    return out;
+  }
+
+  function switchTab(tab) {
+    document.getElementById("pane-visual").classList.toggle("hidden", tab !== "visual");
+    document.getElementById("pane-json").classList.toggle("hidden", tab !== "json");
+    document.getElementById("tab-visual").classList.toggle("active", tab === "visual");
+    document.getElementById("tab-json").classList.toggle("active", tab === "json");
+    if (tab === "json") syncTextareaFromMap();
+  }
+
+  function renderVisual() {
     const container = document.getElementById("participants-list");
     container.innerHTML = "";
-    const allNames = state.map(p => p.name);
+    const names = Object.keys(configMap).sort((a, b) => a.localeCompare(b));
 
-    state.forEach((person, idx) => {
+    names.forEach(name => {
       const block = document.createElement("div");
       block.className = "person-block";
 
       const header = document.createElement("div");
       header.className = "person-header";
-      header.innerHTML = `<span>${escapeHtml(person.name)}</span>`;
+      header.innerHTML = `<span>${escapeHtml(name)}</span>`;
 
       const delBtn = document.createElement("button");
       delBtn.type = "button";
-      delBtn.className = "btn-secondary";
-      delBtn.style.padding = ".2rem .55rem";
+      delBtn.className = "btn-secondary btn-sm";
       delBtn.textContent = "Remove";
-      delBtn.onclick = () => removePerson(idx);
+      delBtn.onclick = () => {
+        delete configMap[name];
+        Object.keys(configMap).forEach(k => {
+          configMap[k] = configMap[k].filter(x => x !== name);
+        });
+        syncAllFromMap();
+      };
       header.appendChild(delBtn);
 
       const pills = document.createElement("div");
       pills.className = "pills";
-      pills.innerHTML = "<span>Cannot draw:</span>";
+      pills.innerHTML = '<span class="label">Cannot draw:</span>';
 
-      allNames.filter(n => n !== person.name).forEach(other => {
+      names.filter(n => n !== name).forEach(other => {
         const pill = document.createElement("span");
-        const isBlocked = person.exclusions.includes(other);
-        pill.className = "pill" + (isBlocked ? " blocked" : "");
+        const blocked = (configMap[name] || []).includes(other);
+        pill.className = "pill" + (blocked ? " blocked" : "");
         pill.textContent = other;
-        pill.onclick = () => toggleExclusion(idx, other);
+        pill.onclick = () => {
+          const list = configMap[name] || [];
+          const idx = list.indexOf(other);
+          if (idx >= 0) list.splice(idx, 1);
+          else list.push(other);
+          configMap[name] = list;
+          syncAllFromMap();
+        };
         pills.appendChild(pill);
       });
 
@@ -169,30 +414,283 @@
   function addPerson() {
     const input = document.getElementById("new-name");
     const name = input.value.trim();
-    if (!name || state.some(p => p.name.toLowerCase() === name.toLowerCase())) return;
-    state.push({ name, exclusions: [] });
-    state.sort((a, b) => a.name.localeCompare(b.name));
+    if (!name) return;
+    if (Object.keys(configMap).some(k => k.toLowerCase() === name.toLowerCase())) return;
+    configMap[name] = [];
     input.value = "";
-    render();
+    syncAllFromMap();
   }
 
-  function removePerson(idx) {
-    const removed = state[idx].name;
-    state.splice(idx, 1);
-    state.forEach(p => { p.exclusions = p.exclusions.filter(e => e !== removed); });
-    render();
+  function syncTextareaFromMap() {
+    configMap = sortedConfig(configMap);
+    const editor = document.getElementById("json-editor");
+    editor.value = JSON.stringify(configMap, null, 2);
+    updateLineNumbers();
+    setJsonStatus(true, "Valid JSON configuration");
   }
 
-  function toggleExclusion(idx, otherName) {
-    const ex = state[idx].exclusions;
-    const pos = ex.indexOf(otherName);
-    if (pos >= 0) ex.splice(pos, 1);
-    else ex.push(otherName);
-    render();
+  function syncAllFromMap() {
+    configMap = sortedConfig(configMap);
+    renderVisual();
+    syncTextareaFromMap();
+    onRulesChanged();
+  }
+
+  function onRulesChanged() {
+    renderGraph();
+    scheduleAnalysis();
+  }
+
+  function onJsonInput() {
+    updateLineNumbers();
+    const raw = document.getElementById("json-editor").value;
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error('Root must be a JSON object { "Name": ["Excluded"] }');
+      }
+      const names = Object.keys(parsed).map(k => k.trim());
+      if (names.some(n => !n)) throw new Error("Participant names cannot be empty.");
+      const nameSet = new Set(names);
+      if (nameSet.size !== names.length) throw new Error("Duplicate participant names found.");
+
+      const nextMap = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        const cleanKey = k.trim();
+        if (!Array.isArray(v) || !v.every(item => typeof item === "string")) {
+          throw new Error(`Value for "${cleanKey}" must be an array of strings.`);
+        }
+        const cleanedList = v.map(x => x.trim()).filter(Boolean);
+        for (const target of cleanedList) {
+          if (!nameSet.has(target)) {
+            throw new Error(`"${target}" in "${cleanKey}" is not a listed participant.`);
+          }
+        }
+        nextMap[cleanKey] = [...new Set(cleanedList)].filter(x => x !== cleanKey);
+      }
+
+      configMap = sortedConfig(nextMap);
+      setJsonStatus(true, `Valid JSON (${names.length} participants)`);
+      renderVisual();
+      onRulesChanged();
+    } catch (err) {
+      setJsonStatus(false, err.message);
+    }
+  }
+
+  function setJsonStatus(ok, msg) {
+    jsonValid = ok;
+    const el = document.getElementById("json-status");
+    el.className = "json-status " + (ok ? "ok" : "err");
+    el.textContent = (ok ? "✓ " : "✕ ") + msg;
+    document.getElementById("save-btn").disabled = !ok;
+  }
+
+  function scheduleAnalysis() {
+    clearTimeout(analyzeTimer);
+    const names = Object.keys(configMap);
+    if (names.length < 2) {
+      renderStats({
+        participant_count: names.length,
+        total_outcomes: 0,
+        exact: true,
+        solvable: false,
+        forced_santas: [],
+      });
+      return;
+    }
+    analyzeTimer = setTimeout(runAnalysis, 150);
+  }
+
+  async function runAnalysis() {
+    const seq = ++analyzeSeq;
+    const excludeLastYear = Boolean(document.getElementById("exclude-last-year")?.checked);
+
+    try {
+      const resp = await fetch("{{ url_for('analyze_config') }}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: configMap,
+          year: selectedYear,
+          exclude_last_year: excludeLastYear,
+        }),
+      });
+      if (seq !== analyzeSeq) return;
+      if (!resp.ok) return;
+      const stats = await resp.json();
+      renderStats(stats);
+    } catch (_) {
+      // Ignore transient network errors while typing
+    }
+  }
+
+  function renderStats(stats) {
+    const bar = document.getElementById("stats-bar");
+    const countEl = document.getElementById("outcome-count");
+    const labelEl = document.getElementById("outcome-label");
+    const noteEl = document.getElementById("secrecy-note");
+    const drawBtn = document.getElementById("draw-btn");
+
+    bar.classList.remove("ok", "warn", "danger");
+
+    if (stats.participant_count < 2) {
+      countEl.textContent = "0";
+      labelEl.textContent = "valid combinations";
+      noteEl.textContent = "Add at least 2 participants.";
+      bar.classList.add("danger");
+      drawBtn.disabled = true;
+      return;
+    }
+
+    if (!stats.exact) {
+      countEl.textContent = stats.solvable ? "21+ group" : "0";
+      labelEl.textContent = stats.solvable ? "(solvable, too large for exact count)" : "valid combinations";
+      noteEl.textContent = stats.solvable
+        ? "Valid draw exists."
+        : "Impossible rules — 0 valid combinations.";
+      bar.classList.add(stats.solvable ? "ok" : "danger");
+      drawBtn.disabled = !stats.solvable;
+      return;
+    }
+
+    const total = stats.total_outcomes;
+    countEl.textContent = total.toLocaleString();
+    labelEl.textContent = total === 1 ? "valid combination" : "valid combinations";
+
+    if (total === 0) {
+      bar.classList.add("danger");
+      noteEl.textContent = "Impossible rules — 0 valid combinations. Loosen exclusions before drawing.";
+      drawBtn.disabled = true;
+    } else if (total === 1) {
+      bar.classList.add("warn");
+      noteEl.textContent = "Deterministic — only 1 valid outcome exists! Anyone who knows the rules can deduce every pairing.";
+      drawBtn.disabled = false;
+    } else if (stats.forced_santas && stats.forced_santas.length > 0) {
+      bar.classList.add("warn");
+      const who = stats.forced_santas.join(", ");
+      noteEl.textContent = `Secrecy warning: ${who} ${stats.forced_santas.length === 1 ? "has" : "have"} a 100% forced target across all ${total.toLocaleString()} outcomes.`;
+      drawBtn.disabled = false;
+    } else {
+      bar.classList.add("ok");
+      noteEl.textContent = "Good secrecy — no pairing is 100% forced by the rules.";
+      drawBtn.disabled = false;
+    }
+  }
+
+  function formatJson() {
+    onJsonInput();
+    if (jsonValid) syncTextareaFromMap();
+  }
+
+  function copyJson(btn) {
+    navigator.clipboard.writeText(document.getElementById("json-editor").value);
+    const orig = btn.textContent;
+    btn.textContent = "Copied!";
+    setTimeout(() => { btn.textContent = orig; }, 1400);
+  }
+
+  function updateLineNumbers() {
+    const lines = document.getElementById("json-editor").value.split("\n").length;
+    document.getElementById("line-numbers").textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n");
+  }
+
+  function syncScroll() {
+    document.getElementById("line-numbers").scrollTop = document.getElementById("json-editor").scrollTop;
+  }
+
+  function setGraphMode(mode) {
+    graphMode = mode;
+    document.getElementById("btn-mode-blocked").className = (mode === "blocked" ? "btn-primary" : "btn-secondary") + " btn-sm";
+    document.getElementById("btn-mode-allowed").className = (mode === "allowed" ? "btn-primary" : "btn-secondary") + " btn-sm";
+    renderGraph();
+  }
+
+  function renderGraph() {
+    const names = Object.keys(configMap).sort((a, b) => a.localeCompare(b));
+    const excludePrev = document.getElementById("exclude-last-year")?.checked;
+    const legend = document.getElementById("graph-legend");
+
+    const edges = [];
+    const outDegree = Object.fromEntries(names.map(n => [n, 0]));
+
+    names.forEach(santa => {
+      const explicitBlocked = new Set(configMap[santa] || []);
+      const prevTarget = excludePrev ? prevYearPairs[santa] : null;
+
+      names.forEach(target => {
+        if (santa === target) return;
+        const isExplicit = explicitBlocked.has(target);
+        const isPrev = prevTarget === target;
+        const isBlocked = isExplicit || isPrev;
+
+        if (!isBlocked) outDegree[santa] += 1;
+
+        if (graphMode === "blocked") {
+          if (isExplicit) {
+            edges.push({ from: santa, to: target, color: { color: "#dc2626" }, dashes: false, title: `${santa} cannot draw ${target}` });
+          } else if (isPrev) {
+            edges.push({ from: santa, to: target, color: { color: "#d97706" }, dashes: [5, 5], title: `${santa} drew ${target} last year` });
+          }
+        } else if (!isBlocked) {
+          edges.push({ from: santa, to: target, color: { color: "#16a34a" }, dashes: false, title: `${santa} can draw ${target}` });
+        }
+      });
+    });
+
+    const nodes = names.map(name => {
+      const deadEnd = outDegree[name] === 0;
+      return {
+        id: name,
+        label: `${name}\n(${outDegree[name]} valid)`,
+        color: deadEnd
+          ? { background: "#fee2e2", border: "#b91c1c" }
+          : { background: "#ffffff", border: "#374151" },
+        font: { color: deadEnd ? "#991b1b" : "#1f2937", face: "system-ui", size: 14 },
+        borderWidth: deadEnd ? 2.5 : 1.5,
+      };
+    });
+
+    if (graphMode === "blocked") {
+      legend.innerHTML = `
+        <span><i class="dot" style="background:#dc2626;"></i>Explicit exclusion (A cannot draw B)</span>
+        <span><i class="dot" style="background:#d97706;"></i>Last year's match (dashed)</span>
+        <span><i class="dot" style="background:#fee2e2; border:1px solid #b91c1c;"></i>Dead-end (0 valid targets)</span>
+      `;
+    } else {
+      legend.innerHTML = `
+        <span><i class="dot" style="background:#16a34a;"></i>Allowed draw (A can draw B)</span>
+        <span><i class="dot" style="background:#fee2e2; border:1px solid #b91c1c;"></i>Dead-end (0 valid targets)</span>
+      `;
+    }
+
+    const container = document.getElementById("graph-container");
+    const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+    const options = {
+      layout: { randomSeed: 42 },
+      nodes: { shape: "box", margin: 10, borderRadius: 8 },
+      edges: {
+        arrows: { to: { enabled: true, scaleFactor: 0.75 } },
+        smooth: { type: "curvedCW", roundness: 0.18 },
+        width: 1.6,
+      },
+      physics: {
+        barnesHut: { gravitationalConstant: -3500, springLength: 165, avoidOverlap: 0.4 },
+        stabilization: { iterations: 120 },
+      },
+    };
+
+    if (network) network.destroy();
+    network = new vis.Network(container, data, options);
   }
 
   function prepareSave() {
-    document.getElementById("participants-json").value = JSON.stringify(state);
+    if (!jsonValid) {
+      alert("Please fix the JSON syntax/validation error before saving.");
+      return false;
+    }
+    document.getElementById("config-json-hidden").value = JSON.stringify(sortedConfig(configMap));
+    return true;
   }
 
   function confirmDraw(hasExisting) {
@@ -200,18 +698,20 @@
     return confirm("A draw already exists for this year. Generating a new one will invalidate old links. Continue?");
   }
 
-  function copyLink(btn, url) {
-    navigator.clipboard.writeText(url);
-    const orig = btn.textContent;
-    btn.textContent = "Copied!";
-    setTimeout(() => { btn.textContent = orig; }, 1500);
+  function togglePastTargets() {
+    const cols = document.querySelectorAll(".past-col");
+    const btn = document.getElementById("toggle-past-btn");
+    const hidden = cols[0]?.classList.contains("hidden");
+    cols.forEach(el => el.classList.toggle("hidden", !hidden));
+    btn.textContent = hidden ? "Hide Past Pairings" : "Reveal Past Pairings";
   }
 
   function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    return str.replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   }
 
-  render();
+  syncAllFromMap();
+  updateMessagePreview();
 </script>
 </body>
 </html>
